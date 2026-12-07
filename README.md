@@ -13,7 +13,8 @@
 [![Gradle](https://img.shields.io/badge/gradle-9.5+-blue.svg)](https://gradle.org/)
 
 ANTLR Grammar -> Model -> AST Classes core library.
-XIR rendering is backed by `org.flowdigger.xir.XirSerializer` (`org.flowdigger:xir-sax`).
+The AST reader and writer use `org.flowdigger:xir-sax:1.1.0` to parse and
+emit XIR 1 XDM sequences.
 
 Focus v0.1:
 - Java 21
@@ -36,7 +37,7 @@ Next repository in reading path: [example-lineage-plsql](https://github.com/flow
 ## Architecture
 
 ```text
-ANTLR ParseTree --(ParseTreeToGrammarModelMapper)--> GrammarModel --(AstClassDeriver)--> AstModel --(AstXirWriter)--> XIR text
+ANTLR ParseTree --(ParseTreeToGrammarModelMapper)--> GrammarModel --(AstClassDeriver)--> AstModel <--(AstXirReader / AstXirWriter)--> XIR text
 ```
 
 ## Implemented derivation rules
@@ -50,10 +51,8 @@ From `flowdigger/papers/ANTLR_G4_to_AST_Classes_Spec.md`:
 
 ## Run tests
 
-In this workspace, command used:
-
-```zsh
-/Users/cs79en/Developer/GitHub/gradle/gradle-antlr-plugin/gradlew -p /Users/cs79en/Developer/GitHub/gradle/xir-g4 test --no-daemon
+```sh
+./gradlew test
 ```
 
 ## Maven Central publishing
@@ -82,17 +81,57 @@ Build publishable central bundle:
 
 ## Run tiny demo
 
-```zsh
-/Users/cs79en/Developer/GitHub/gradle/gradle-antlr-plugin/gradlew -p /Users/cs79en/Developer/GitHub/gradle/xir-g4 run --no-daemon
+```sh
+./gradlew run
 ```
 
 Expected output shape:
 
-```lisp
-(class Assignment)
-(rel Assignment target Identifier 1)
-(rel Assignment value Expression 1)
+```xir
+(?xdm)
+(class name=Assignment)
+(rel source=Assignment role=target target=Identifier cardinality=1)
+(rel source=Assignment role=value target=Expression cardinality=1)
 ```
+
+`(?xdm)` declares that the top-level class and relationship elements form a
+sequence, including when the model is empty. Values requiring quoting and
+escaping are handled by `xir-sax` according to XIR 1. See the
+[XIR 1 specification](https://flowdigger.github.io/xir-starter-kit/spec/XIR-1-Specification/).
+
+## AST XIR format
+
+Each top-level, unnamespaced element is an empty record with these attributes:
+
+| Record | Required attributes |
+| --- | --- |
+| `class` | `name` |
+| `rel`, `ref` | `source`, `role`, `target`, `cardinality` |
+| `isa` | `child`, `parent` |
+
+Cardinality is one of `1`, `?`, `*`, or `+`. Class records form a set;
+relation and inheritance records preserve duplicates. The writer sorts records
+deterministically, so it does not preserve input list order.
+
+```java
+try (var output = java.nio.file.Files.newBufferedWriter(java.nio.file.Path.of("ast.xir"))) {
+    new AstXirWriter().write(astModel, output);
+}
+try (var input = java.nio.file.Files.newBufferedReader(java.nio.file.Path.of("ast.xir"))) {
+    AstModel restored = new AstXirReader().read(input);
+}
+```
+
+`AstXirWriter.write(astModel)` also returns a string. Stream overloads leave
+their reader or writer open and report I/O and invalid-input errors via
+`IOException`. The reader rejects document-profile input, legacy positional
+records, unknown records or attributes, and other content outside this schema.
+
+**Format change:** Earlier output used positional text such as
+`(rel Assignment target Identifier 1)`. It cannot always be decoded into
+separate fields under XIR 1, so the new reader does not migrate it. Regenerate
+existing files from the original AST model and update consumers to use the
+attribute format.
 
 ## Next iterations
 

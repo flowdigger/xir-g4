@@ -17,7 +17,9 @@ subgraph group_derive["AST Derivation"]
 end
 
 subgraph group_output["Model Output"]
-  node_writer["XIR writer<br/>(xir-sax backed)"]
+  node_writer["XIR 1 XDM sequence writer"]
+  node_reader["XIR 1 XDM sequence reader"]
+  node_sax["xir-sax<br/>parser and emitter"]
   node_xir["XIR text"]
 end
 
@@ -38,7 +40,12 @@ node_pipeline -->|"returns"| node_ast_model
 node_pipeline -->|"invokes derive"| node_deriver
 node_user -->|"calls"| node_writer
 node_writer -->|"reads"| node_ast_model
-node_writer -->|"renders"| node_xir
+node_writer -->|"emits events"| node_sax
+node_sax -->|"writes"| node_xir
+node_user -->|"calls"| node_reader
+node_xir -->|"parses events"| node_sax
+node_sax -->|"sends events"| node_reader
+node_reader -->|"builds"| node_ast_model
 
 click node_pipeline "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/AstClassesPipeline.java"
 click node_mapper "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/mapper/ParseTreeToGrammarModelMapper.java"
@@ -47,7 +54,8 @@ click node_grammar_nodes "https://github.com/flowdigger/xir-g4/blob/main/src/mai
 click node_deriver "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/AstClassDeriver.java"
 click node_cardinality "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/model/Cardinality.java"
 click node_ast_model "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/model/AstModel.java"
-click node_writer "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/name/flowdigger/ast/core/AstXirWriter.java"
+click node_writer "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/org/flowdigger/ast/core/AstXirWriter.java"
+click node_reader "https://github.com/flowdigger/xir-g4/blob/main/src/main/java/org/flowdigger/ast/core/AstXirReader.java"
 
 classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
 classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
@@ -58,6 +66,6 @@ classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
 classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
 class node_pipeline,node_mapper,node_grammar_model,node_grammar_nodes toneBlue
 class node_deriver,node_cardinality,node_ast_model toneAmber
-class node_writer,node_xir toneMint
+class node_writer,node_reader,node_sax,node_xir toneMint
 class node_user,node_parse_tree toneIndigo
 ```
