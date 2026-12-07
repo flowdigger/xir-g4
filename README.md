@@ -13,7 +13,7 @@
 [![Gradle](https://img.shields.io/badge/gradle-9.5+-blue.svg)](https://gradle.org/)
 
 ANTLR Grammar -> Model -> AST Classes core library.
-XIR rendering is backed by `org.flowdigger.xir.XirSerializer` (`org.flowdigger:xir-sax`).
+The AST writer emits XIR 1 XDM sequences.
 
 Focus v0.1:
 - Java 21
@@ -50,10 +50,8 @@ From `flowdigger/papers/ANTLR_G4_to_AST_Classes_Spec.md`:
 
 ## Run tests
 
-In this workspace, command used:
-
-```zsh
-/Users/cs79en/Developer/GitHub/gradle/gradle-antlr-plugin/gradlew -p /Users/cs79en/Developer/GitHub/gradle/xir-g4 test --no-daemon
+```sh
+./gradlew test
 ```
 
 ## Maven Central publishing
@@ -82,17 +80,23 @@ Build publishable central bundle:
 
 ## Run tiny demo
 
-```zsh
-/Users/cs79en/Developer/GitHub/gradle/gradle-antlr-plugin/gradlew -p /Users/cs79en/Developer/GitHub/gradle/xir-g4 run --no-daemon
+```sh
+./gradlew run
 ```
 
 Expected output shape:
 
-```lisp
+```xir
+(?xdm)
 (class Assignment)
 (rel Assignment target Identifier 1)
 (rel Assignment value Expression 1)
 ```
+
+`(?xdm)` declares that the top-level class and relationship elements form a
+sequence, including when the model is empty. Values requiring quoting are
+escaped according to XIR 1 rather than XML or Java escape rules. See the
+[XIR 1 specification](https://flowdigger.github.io/xir-starter-kit/spec/XIR-1-Specification/).
 
 ## Next iterations
 

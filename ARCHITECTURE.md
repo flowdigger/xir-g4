@@ -17,7 +17,7 @@ subgraph group_derive["AST Derivation"]
 end
 
 subgraph group_output["Model Output"]
-  node_writer["XIR writer<br/>(xir-sax backed)"]
+  node_writer["XIR 1 XDM sequence writer"]
   node_xir["XIR text"]
 end
 
