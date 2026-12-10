@@ -13,7 +13,7 @@
 [![Gradle](https://img.shields.io/badge/gradle-9.5+-blue.svg)](https://gradle.org/)
 
 ANTLR Grammar -> Model -> AST Classes core library.
-The AST reader and writer use `org.flowdigger:xir-sax:1.1.0` to parse and
+The AST reader and writer use `org.flowdigger:xir-sax:1.1.2` to parse and
 emit XIR 1 XDM sequences.
 
 Focus v0.1:
